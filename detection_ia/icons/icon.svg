@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="2" y="2" width="60" height="60" rx="8" fill="#1d3b2a"/>
+  <path d="M6 44 L22 30 L34 40 L46 26 L58 36 L58 58 L6 58 Z" fill="#2f5d3f"/>
+  <path d="M32 12 l3 9 h9 l-12 6 l-12 -6 h9 z M31 24 h2 v14 l4 3 v2 l-5 -2 l-5 2 v-2 l4 -3 z" fill="#e8eef2"/>
+  <rect x="17" y="8" width="30" height="38" fill="none" stroke="#ff4d4d" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <circle cx="50" cy="50" r="8" fill="#ffcc00"/>
+  <text x="50" y="54" font-family="Arial, sans-serif" font-size="9" font-weight="bold" text-anchor="middle" fill="#1d3b2a">IA</text>
+</svg>

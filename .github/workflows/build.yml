@@ -1,0 +1,69 @@
+name: Tests et ZIP du plugin
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  qgis-3:
+    name: Tests QGIS 3.34 (Qt5)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Installer QGIS (paquets Ubuntu)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-qgis qgis-providers python3-gdal python3-pytest python3-pil
+      - name: Tests (vrai QGIS, hors écran)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: /usr/bin/python3 -m pytest -q -rs tests
+
+  qgis-4:
+    name: Tests QGIS 4 (Qt6)
+    runs-on: ubuntu-24.04
+    container: qgis/qgis:stable
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Version de QGIS
+        run: python3 -c "from qgis.core import Qgis; print(Qgis.QGIS_VERSION)"
+      - name: Installer pytest
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3-pytest python3-gdal python3-pil
+      - name: Tests (vrai QGIS, hors écran)
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python3 -m pytest -q -rs tests
+
+  build:
+    needs: [qgis-3, qgis-4]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Construire le ZIP
+        id: package
+        run: |
+          version="$(sed -n 's/^version=//p' detection_ia/metadata.txt | head -n 1)"
+          printf '%s' "$version" | grep -Eq '^[0-9A-Za-z._-]+$' || { echo "Version invalide : $version" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cp LICENSE detection_ia/LICENSE
+          zip -r "Detection_IA_v${version}.zip" detection_ia -x '*/__pycache__/*' '*.pyc' '*/.DS_Store'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Detection_IA_v${{ steps.package.outputs.version }}
+          path: Detection_IA_v${{ steps.package.outputs.version }}.zip
+          if-no-files-found: error
