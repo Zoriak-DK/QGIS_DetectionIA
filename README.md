@@ -66,7 +66,9 @@ Le modèle est téléchargé depuis Hugging Face au premier usage, puis fonction
 
 ## Installation
 
-Téléchargez le ZIP produit par GitHub Actions (onglet **Actions**, dernière exécution réussie, artefact `Detection_IA_v…`), puis dans QGIS : **Extensions › Installer/Gérer les extensions › Installer depuis un ZIP**.
+Téléchargez le ZIP produit par GitHub Actions (onglet **Actions**, dernière exécution réussie, section *Artifacts*, fichier `Detection_IA_v….zip`), puis dans QGIS : **Extensions › Installer/Gérer les extensions › Installer depuis un ZIP**.
+
+Sur Mac, Safari décompresse automatiquement les ZIP téléchargés : vous obtenez alors un dossier `detection_ia` au lieu du ZIP. Dans ce cas, copiez ce dossier dans le dossier des extensions (voir ci-dessous), ou décochez *Ouvrir automatiquement les fichiers fiables* dans *Safari › Réglages › Général* et téléchargez à nouveau.
 
 Ou copiez le dossier `detection_ia` dans le dossier des extensions de votre profil QGIS (`…/profiles/default/python/plugins/`).
 

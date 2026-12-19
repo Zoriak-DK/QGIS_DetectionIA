@@ -62,8 +62,13 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           cp LICENSE detection_ia/LICENSE
           zip -r "Detection_IA_v${version}.zip" detection_ia -x '*/__pycache__/*' '*.pyc' '*/.DS_Store'
-      - uses: actions/upload-artifact@v4
+          # Vérifier que QGIS y trouvera le plugin : dossier racine unique avec __init__.py et metadata.txt
+          unzip -l "Detection_IA_v${version}.zip" | grep -q ' detection_ia/__init__.py$'
+          unzip -l "Detection_IA_v${version}.zip" | grep -q ' detection_ia/metadata.txt$'
+      # Le ZIP est publié tel quel (sans être emballé dans un second ZIP) :
+      # le fichier téléchargé depuis l'onglet Actions s'installe directement dans QGIS.
+      - uses: actions/upload-artifact@v7
         with:
-          name: Detection_IA_v${{ steps.package.outputs.version }}
           path: Detection_IA_v${{ steps.package.outputs.version }}.zip
+          archive: false
           if-no-files-found: error
