@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.0.1
+
+- Le ZIP téléchargé depuis GitHub Actions est directement le plugin (il était emballé dans un second ZIP que QGIS ne reconnaissait pas).
+
 ## 1.0.0
 
 Première version :
