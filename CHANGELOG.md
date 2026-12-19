@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.0.2
+
+- Adresse de contact dans les métadonnées, en vue de la publication sur plugins.qgis.org.
+
 ## 1.0.1
 
 - Le ZIP téléchargé depuis GitHub Actions est directement le plugin (il était emballé dans un second ZIP que QGIS ne reconnaissait pas).
