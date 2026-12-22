@@ -365,12 +365,14 @@ class DetectionDialog(QDialog):
         p = PROVIDERS[key]
         typed = self.txt_key.text().strip()
         if typed:
-            if not settings.save_api_key(key, p["label"], typed):
+            encrypted = settings.save_api_key(key, p["label"], typed)
+            if not encrypted:
                 self.iface.messageBar().pushWarning(
                     "Détection IA", "Clé conservée pour cette session seulement (base d'authentification "
                     "QGIS indisponible ou mot de passe principal non saisi).")
             self.txt_key.clear()
-            self.txt_key.setPlaceholderText("Clé enregistrée (chiffrée)")
+            self.txt_key.setPlaceholderText("Clé enregistrée (chiffrée)" if encrypted else
+                                            "Clé conservée pour cette session")
         api_key = typed or (settings.load_api_key(key) if p["api"] != "local" else "")
         unit = QgsUnitTypes.toAbbreviatedString(self._crs().mapUnits())
         pixel_text = f"{self.spn_pixel.value():.3g} m" if unit == "m" else ""

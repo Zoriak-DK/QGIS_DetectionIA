@@ -17,6 +17,7 @@ import base64
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
@@ -156,12 +157,28 @@ def build_prompt(classes, width, height, config, box_key="bbox_2d"):
 
 # ---------------------------------------------------------------------- HTTP
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Ne suit aucune redirection : urllib renverrait la clé API au nouvel hôte."""
+
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def is_http_url(url):
+    """Vrai pour une adresse http(s) avec un hôte (exclut file://, ftp://…)."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        return parts.scheme in ("http", "https") and bool(parts.hostname)
+    except ValueError:
+        return False
+
+
 def urllib_post(url, headers, body, timeout, proxy_url=""):
     """POST JSON avec la bibliothèque standard. Renvoie (statut, octets)."""
     data = json.dumps(body).encode("utf-8")
     request = urllib.request.Request(url, data=data, method="POST",
                                      headers={"Content-Type": "application/json", **headers})
-    handlers = []
+    handlers = [_NoRedirect()]
     if proxy_url:
         handlers.append(urllib.request.ProxyHandler({"http": proxy_url, "https": proxy_url}))
     opener = urllib.request.build_opener(*handlers)
@@ -196,7 +213,11 @@ def _error_message(status, payload, provider):
         413: "image trop lourde (réduisez la taille des tuiles)",
         429: "quota ou limite de débit atteint",
     }
-    hint = hints.get(status, "erreur du serveur")
+    if 300 <= status < 400:
+        hint = "redirection refusée pour protéger la clé API, vérifiez l'adresse de l'API"
+        detail = ""
+    else:
+        hint = hints.get(status, "erreur du serveur")
     return f"{label} : {hint} (HTTP {status}){' – ' + detail if detail else ''}"
 
 
@@ -292,7 +313,7 @@ class VisionLanguageDetector:
                 self._sleep(min(30, 2 ** attempt * 2))
                 continue
             raise ProviderError(_error_message(status, payload, cfg.provider), status=status,
-                                fatal=status in (400, 401, 403, 404))
+                                fatal=status in (400, 401, 403, 404) or 300 <= status < 400)
 
     # -- détection --------------------------------------------------------
     def detect(self, image_bytes, width, height, classes, mime="image/jpeg"):
@@ -316,4 +337,6 @@ def create_detector(config, http_post=None):
         return LocalOwlDetector(config)
     if not config.base_url:
         raise ProviderError("Adresse de l'API manquante.", fatal=True)
+    if not is_http_url(config.base_url):
+        raise ProviderError("L'adresse de l'API doit commencer par http:// ou https://.", fatal=True)
     return VisionLanguageDetector(config, http_post=http_post)
