@@ -82,7 +82,7 @@ def render_tile(layer, crs, tile, transform_context=None, background="white"):
     job.finished.connect(loop.quit)
     job.start()
     if job.isActive():
-        loop.exec() if hasattr(loop, "exec") else loop.exec_()
+        loop.exec()
     image = job.renderedImage()
     if image.width() != tile.width or image.height() != tile.height:
         image = image.scaled(tile.width, tile.height)

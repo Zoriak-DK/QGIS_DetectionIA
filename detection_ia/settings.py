@@ -102,14 +102,16 @@ def qgis_proxy_url():
         proxy = QgsNetworkAccessManager.instance().fallbackProxy()
         http_types = []
         for name in ("HttpProxy", "HttpCachingProxy"):
-            value = getattr(QNetworkProxy, name, None) or getattr(getattr(QNetworkProxy, "ProxyType", None), name, None)
+            scoped = getattr(getattr(QNetworkProxy, "ProxyType", None), name, None)
+            value = scoped if scoped is not None else getattr(QNetworkProxy, name, None)
             if value is not None:
                 http_types.append(value)
         if proxy.type() not in http_types or not proxy.hostName():
             return ""
         auth = ""
         if proxy.user():
-            auth = quote(proxy.user(), safe="") + (":" + quote(proxy.password(), safe="") if proxy.password() else "") + "@"
+            password = ":" + quote(proxy.password(), safe="") if proxy.password() else ""
+            auth = quote(proxy.user(), safe="") + password + "@"
         return f"http://{auth}{proxy.hostName()}:{proxy.port()}"
     except Exception:  # noqa: BLE001
         return ""

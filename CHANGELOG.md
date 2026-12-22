@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 1.0.3
+
+- Sécurité : les redirections HTTP de l'API ne sont plus suivies, car la clé API aurait été transmise au nouvel hôte.
+- Sécurité : seules les adresses d'API en `http://` ou `https://` sont acceptées.
+- La fenêtre indique correctement quand la clé n'est conservée que pour la session.
+- Compatibilité Qt6 : appel `exec_()` retiré ; option `supportsQt6`, devenue inutile, retirée des métadonnées.
+
 ## 1.0.2
 
 - Adresse de contact dans les métadonnées, en vue de la publication sur plugins.qgis.org.

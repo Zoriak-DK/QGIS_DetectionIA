@@ -142,3 +142,53 @@ def test_local_detector_with_fake_pipeline():
     (d,) = det.detect(buf.getvalue(), 400, 200, ["avions"])
     assert "airplane" in seen["labels"][0]
     assert d.label == "avions" and d.box == pytest.approx((20, 40, 100, 120))
+
+
+def test_redirect_is_refused_and_key_not_forwarded():
+    """La clé API ne doit jamais partir vers la cible d'une redirection."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    received = []
+
+    class Target(BaseHTTPRequestHandler):
+        def do_GET(self):
+            received.append(dict(self.headers))
+            self.send_response(200)
+            self.end_headers()
+
+        do_POST = do_GET
+
+        def log_message(self, *args):
+            pass
+
+    class Redirecting(Target):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(302)
+            self.send_header("Location", f"http://127.0.0.1:{target.server_port}/vol")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+    target = HTTPServer(("127.0.0.1", 0), Target)
+    source = HTTPServer(("127.0.0.1", 0), Redirecting)
+    for server in (target, source):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        cfg = DetectorConfig(provider="custom", model="m", api_key="secret",
+                             api_url=f"http://127.0.0.1:{source.server_port}/v1")
+        with pytest.raises(ProviderError) as err:
+            create_detector(cfg).detect(IMAGE, 10, 10, ["avions"])
+    finally:
+        for server in (target, source):
+            server.shutdown()
+            server.server_close()
+    assert received == []
+    assert err.value.status == 302 and err.value.fatal
+    assert "redirection" in str(err.value)
+
+
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "ftp://exemple.org/v1", "exemple.org/v1", "http://"])
+def test_non_http_api_url_is_refused(url):
+    with pytest.raises(ProviderError):
+        create_detector(DetectorConfig(provider="custom", model="m", api_url=url))
