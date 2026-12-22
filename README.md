@@ -1,8 +1,26 @@
 # Détection IA pour QGIS
 
+*[English description](#english)*
+
 Plugin QGIS qui **détecte des objets sur une image satellite ou aérienne grâce à l'IA** : avions, bateaux, véhicules, ou tout objet décrit en texte libre (« éoliennes », « piscines », « conteneurs »…). Vous dessinez la zone à analyser, l'IA examine l'image et le plugin crée une **couche de polygones** autour de chaque objet trouvé.
 
 Compatible QGIS 3.34 et suivants, y compris QGIS 4 (Qt6).
+
+## English
+
+**Détection IA** (AI Detection) is a QGIS plugin that **detects objects in satellite or aerial imagery using AI**: aircraft, boats, vehicles, or anything you describe in free text ("wind turbines", "swimming pools", "containers"…). Draw the area to analyse, and the plugin creates a polygon layer with one rectangle per detected object, including its class, confidence score, length and width.
+
+- **Any raster layer**: GeoTIFF, orthophoto, or XYZ/WMS basemap
+- **Choice of models**: Google Gemini (recommended), Anthropic Claude, OpenAI, Mistral AI, local models with Ollama, any OpenAI-compatible server, or the offline OWLv2 detector
+- **Large areas**: the image is split into overlapping tiles analysed in the background, and duplicates at tile edges are merged
+
+**Requirements**: QGIS 3.34 or later, including QGIS 4. Online models need an API key, which is stored encrypted in the QGIS authentication database.
+
+**Installation**: download the `Detection_IA_v…` artifact from the latest successful run in the **Actions** tab, then in QGIS open **Plugins › Manage and Install Plugins › Install from ZIP**. The plugin is then in **Raster › Détection IA**.
+
+**Privacy**: online models receive the image of the area you analyse. Use Ollama or the local detector for sensitive imagery.
+
+The plugin interface and the detailed documentation below are in French. License: GPL v2 or later.
 
 ## Dans QGIS
 
