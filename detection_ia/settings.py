@@ -8,8 +8,10 @@ clé est conservée en mémoire pour la session uniquement.
 
 from qgis.core import QgsApplication, QgsAuthMethodConfig, QgsSettings
 
+from .i18n import N_, tr
+
 PREFIX = "detection_ia/"
-AUTH_NAME = "Détection IA – clé {label}"
+AUTH_NAME = N_("Détection IA – clé {label}")
 
 _SESSION_KEYS = {}
 
@@ -75,7 +77,7 @@ def save_api_key(provider, label, key):
         return True
     if manager is not None:
         config = QgsAuthMethodConfig("Basic")
-        config.setName(AUTH_NAME.format(label=label))
+        config.setName(tr(AUTH_NAME).format(label=label))
         config.setConfig("username", "api_key")
         config.setConfig("password", key)
         if exists:

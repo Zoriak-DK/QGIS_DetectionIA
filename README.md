@@ -4,7 +4,7 @@
 
 Plugin QGIS qui **détecte des objets sur une image satellite ou aérienne grâce à l'IA** : avions, bateaux, véhicules, ou tout objet décrit en texte libre (« éoliennes », « piscines », « conteneurs »…). Vous dessinez la zone à analyser, l'IA examine l'image et le plugin crée une **couche de polygones** autour de chaque objet trouvé.
 
-Compatible QGIS 3.34 et suivants, y compris QGIS 4 (Qt6).
+Compatible QGIS 3.34 et suivants, y compris QGIS 4 (Qt6). L'interface suit la langue de QGIS : en français si QGIS est en français, en anglais pour toutes les autres langues.
 
 ## English
 
@@ -16,11 +16,11 @@ Compatible QGIS 3.34 et suivants, y compris QGIS 4 (Qt6).
 
 **Requirements**: QGIS 3.34 or later, including QGIS 4. Online models need an API key, which is stored encrypted in the QGIS authentication database.
 
-**Installation**: download the `Detection_IA_v…` artifact from the latest successful run in the **Actions** tab, then in QGIS open **Plugins › Manage and Install Plugins › Install from ZIP**. The plugin is then in **Raster › Détection IA**.
+**Installation**: download the `Detection_IA_v…` artifact from the latest successful run in the **Actions** tab, then in QGIS open **Plugins › Manage and Install Plugins › Install from ZIP**. The plugin is then in **Raster › AI detection**.
 
 **Privacy**: online models receive the image of the area you analyse. Use Ollama or the local detector for sensitive imagery.
 
-The plugin interface and the detailed documentation below are in French. License: GPL v2 or later.
+The interface follows the QGIS language: French if QGIS is in French, English otherwise. The detailed documentation below is in French. License: GPL v2 or later.
 
 ## Dans QGIS
 
@@ -106,6 +106,8 @@ tests/                 tests pytest
 ```
 
 Tests : `python3 -m pytest tests` (les tests d'intégration utilisent le vrai QGIS s'il est installé, sinon ils sont ignorés). GitHub Actions lance les tests sous QGIS 3.34 (Ubuntu 24.04) et QGIS 4 (image Docker `qgis/qgis:stable`), puis construit le ZIP du plugin.
+
+Les textes sont écrits en français dans le code, avec `tr("…")`, et traduits dans `detection_ia/i18n/`. Après avoir modifié un texte, lancez `python3 scripts/i18n_update.py` (il demande l'outil Qt `lrelease`), complétez les traductions signalées dans le fichier `.ts`, puis relancez-le. Un test échoue s'il en manque une.
 
 ## Licence
 

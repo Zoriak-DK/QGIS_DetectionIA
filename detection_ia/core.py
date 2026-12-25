@@ -12,6 +12,8 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 
+from .i18n import tr
+
 #: Échelle des coordonnées normalisées demandées aux modèles (0 à 1000).
 NORM = 1000.0
 
@@ -74,7 +76,7 @@ def zone_pixel_size(extent, pixel_size):
     """Dimensions en pixels (largeur, hauteur) de l'emprise rendue à la taille de pixel donnée."""
     xmin, ymin, xmax, ymax = extent
     if pixel_size <= 0:
-        raise ValueError("La taille du pixel doit être positive.")
+        raise ValueError(tr("La taille du pixel doit être positive."))
     width = max(1, int(math.ceil((xmax - xmin) / pixel_size - 1e-9)))
     height = max(1, int(math.ceil((ymax - ymin) / pixel_size - 1e-9)))
     return width, height
@@ -87,7 +89,7 @@ def plan_tiles(extent, pixel_size, tile_size=1024, overlap=0.15):
     objet coupé par le bord d'une tuile est vu en entier dans la voisine.
     """
     if tile_size < 64:
-        raise ValueError("Les tuiles doivent faire au moins 64 pixels.")
+        raise ValueError(tr("Les tuiles doivent faire au moins 64 pixels."))
     overlap = min(max(float(overlap), 0.0), 0.5)
     xmin, _ymin, _xmax, ymax = extent
     width, height = zone_pixel_size(extent, pixel_size)
@@ -159,7 +161,7 @@ def match_class(label, classes):
     """
     key = normalize_label(label)
     if not key:
-        return classes[0] if len(classes) == 1 else "objet"
+        return classes[0] if len(classes) == 1 else tr("objet")
     keys = [(c, normalize_label(c), normalize_label(to_english(c))) for c in classes]
     for cls, k, en in keys:
         if key in (k, en):
@@ -200,7 +202,7 @@ def extract_json(text):
                 continue
     if not text or text.lower() in ("none", "aucun", "[]"):
         return []
-    raise ResponseError(f"Réponse sans JSON exploitable : {text[:200]!r}")
+    raise ResponseError(tr("Réponse sans JSON exploitable : {v!r}").format(v=text[:200]))
 
 
 def _items(data):
