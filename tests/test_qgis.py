@@ -15,7 +15,6 @@ gdal = pytest.importorskip("osgeo.gdal")
 gdal.UseExceptions()
 
 from qgis.core import (  # noqa: E402
-    QgsApplication,
     QgsCoordinateReferenceSystem,
     QgsGeometry,
     QgsProject,
@@ -27,14 +26,6 @@ from qgis.PyQt.QtGui import QColor, QImage  # noqa: E402
 X0, Y0, PIX, SIZE = 650000.0, 6860000.0, 1.0, 600   # 600 m x 600 m, 1 m/pixel
 # Objets (colonne, ligne, largeur, hauteur) en pixels de l'image source
 OBJECTS = [(50, 60, 30, 12), (240, 300, 40, 20), (500, 500, 25, 25)]
-
-
-@pytest.fixture(scope="module")
-def qgs():
-    app = QgsApplication([], False)
-    app.initQgis()
-    yield app
-    QgsProject.instance().clear()
 
 
 @pytest.fixture(scope="module")

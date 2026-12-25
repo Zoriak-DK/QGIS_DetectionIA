@@ -10,15 +10,16 @@ import io
 import threading
 
 from .core import Detection, to_english
+from .i18n import N_, tr
 from .providers import ProviderError
 
 _PIPELINES = {}
 _LOCK = threading.Lock()
 
 INSTALL_HELP = (
-    "Le détecteur local nécessite les paquets Python « transformers », « torch » et "
-    "« Pillow » dans le Python de QGIS. Par exemple, depuis la console OSGeo4W (Windows) "
-    "ou un terminal : python -m pip install --user transformers torch pillow"
+    N_("Le détecteur local nécessite les paquets Python « transformers », « torch » et "
+       "« Pillow » dans le Python de QGIS. Par exemple, depuis la console OSGeo4W (Windows) "
+       "ou un terminal : python -m pip install --user transformers torch pillow")
 )
 
 
@@ -29,7 +30,7 @@ def _load_pipeline(model, device):
             try:
                 from transformers import pipeline
             except ImportError as exc:
-                raise ProviderError(INSTALL_HELP, fatal=True) from exc
+                raise ProviderError(tr(INSTALL_HELP), fatal=True) from exc
             kwargs = {"model": model}
             if device:
                 kwargs["device"] = device
@@ -39,11 +40,12 @@ def _load_pipeline(model, device):
                     if torch.cuda.is_available():
                         kwargs["device"] = 0
                 except ImportError as exc:
-                    raise ProviderError(INSTALL_HELP, fatal=True) from exc
+                    raise ProviderError(tr(INSTALL_HELP), fatal=True) from exc
             try:
                 _PIPELINES[key] = pipeline("zero-shot-object-detection", **kwargs)
             except Exception as exc:  # noqa: BLE001 - téléchargement, modèle inconnu…
-                raise ProviderError(f"Impossible de charger le modèle « {model} » : {exc}", fatal=True) from exc
+                raise ProviderError(tr("Impossible de charger le modèle « {model} » : {exc}").format(
+                    model=model, exc=exc), fatal=True) from exc
         return _PIPELINES[key]
 
 
@@ -56,7 +58,7 @@ class LocalOwlDetector:
         try:
             from PIL import Image
         except ImportError as exc:
-            raise ProviderError(INSTALL_HELP, fatal=True) from exc
+            raise ProviderError(tr(INSTALL_HELP), fatal=True) from exc
         pipe = self._factory(self.config.model, self.config.device)
         queries = {}
         for cls in classes:

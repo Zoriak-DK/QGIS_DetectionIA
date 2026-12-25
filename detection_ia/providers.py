@@ -22,10 +22,11 @@ import urllib.request
 from dataclasses import dataclass
 
 from .core import parse_detections
+from .i18n import N_, tr
 
 PROVIDERS = {
     "google": {
-        "label": "Google Gemini (recommandé)",
+        "label": N_("Google Gemini (recommandé)"),
         "api": "google",
         "url": "https://generativelanguage.googleapis.com/v1beta",
         "needs_key": True,
@@ -58,7 +59,7 @@ PROVIDERS = {
         "key_url": "https://console.mistral.ai/",
     },
     "ollama": {
-        "label": "Ollama (local, Qwen3-VL…)",
+        "label": N_("Ollama (local, Qwen3-VL…)"),
         "api": "openai",
         "url": "http://localhost:11434/v1",
         "needs_key": False,
@@ -66,7 +67,7 @@ PROVIDERS = {
         "key_url": "https://ollama.com/library/qwen3-vl",
     },
     "custom": {
-        "label": "Personnalisé (compatible OpenAI)",
+        "label": N_("Personnalisé (compatible OpenAI)"),
         "api": "openai",
         "url": "",
         "needs_key": False,
@@ -74,7 +75,7 @@ PROVIDERS = {
         "key_url": "",
     },
     "local": {
-        "label": "Détecteur local OWLv2 (transformers, hors ligne)",
+        "label": N_("Détecteur local OWLv2 (transformers, hors ligne)"),
         "api": "local",
         "url": "",
         "needs_key": False,
@@ -188,9 +189,11 @@ def urllib_post(url, headers, body, timeout, proxy_url=""):
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read(256 * 1024)
     except urllib.error.URLError as exc:
-        raise ProviderError(f"Serveur injoignable ({url.split('?')[0]}) : {exc.reason}") from exc
+        raise ProviderError(tr("Serveur injoignable ({url}) : {reason}").format(
+            url=url.split('?')[0], reason=exc.reason)) from exc
     except TimeoutError as exc:
-        raise ProviderError(f"Pas de réponse après {timeout} s ({url.split('?')[0]}).") from exc
+        raise ProviderError(tr("Pas de réponse après {timeout} s ({url}).").format(
+            timeout=timeout, url=url.split('?')[0])) from exc
 
 
 def _error_message(status, payload, provider):
@@ -204,21 +207,22 @@ def _error_message(status, payload, provider):
             detail = err
     except (ValueError, AttributeError):
         detail = payload[:300].decode("utf-8", "replace") if payload else ""
-    label = PROVIDERS.get(provider, {}).get("label", provider)
+    label = tr(PROVIDERS.get(provider, {}).get("label", provider))
     hints = {
-        400: "requête refusée (le modèle accepte-t-il les images ?)",
-        401: "clé API absente ou invalide",
-        403: "accès refusé (clé, droits ou région)",
-        404: "modèle ou adresse introuvable",
-        413: "image trop lourde (réduisez la taille des tuiles)",
-        429: "quota ou limite de débit atteint",
+        400: tr("requête refusée (le modèle accepte-t-il les images ?)"),
+        401: tr("clé API absente ou invalide"),
+        403: tr("accès refusé (clé, droits ou région)"),
+        404: tr("modèle ou adresse introuvable"),
+        413: tr("image trop lourde (réduisez la taille des tuiles)"),
+        429: tr("quota ou limite de débit atteint"),
     }
     if 300 <= status < 400:
-        hint = "redirection refusée pour protéger la clé API, vérifiez l'adresse de l'API"
+        hint = tr("redirection refusée pour protéger la clé API, vérifiez l'adresse de l'API")
         detail = ""
     else:
-        hint = hints.get(status, "erreur du serveur")
-    return f"{label} : {hint} (HTTP {status}){' – ' + detail if detail else ''}"
+        hint = hints.get(status, tr("erreur du serveur"))
+    return tr("{label} : {hint} (HTTP {status}){detail}").format(
+        label=label, hint=hint, status=status, detail=' – ' + detail if detail else '')
 
 
 class VisionLanguageDetector:
@@ -280,7 +284,8 @@ class VisionLanguageDetector:
                 candidates = data.get("candidates") or []
                 if not candidates:
                     reason = (data.get("promptFeedback") or {}).get("blockReason")
-                    raise ProviderError(f"Gemini n'a renvoyé aucune réponse{' (' + reason + ')' if reason else ''}.")
+                    raise ProviderError(tr("Gemini n'a renvoyé aucune réponse{reason}.").format(
+                        reason=' (' + reason + ')' if reason else ''))
                 parts = (candidates[0].get("content") or {}).get("parts") or []
                 return "".join(p.get("text", "") for p in parts if not p.get("thought"))
             if api == "anthropic":
@@ -291,7 +296,7 @@ class VisionLanguageDetector:
                 return "".join(p.get("text", "") for p in content if isinstance(p, dict))
             return content or ""
         except (KeyError, IndexError, TypeError, AttributeError) as exc:
-            raise ProviderError(f"Réponse inattendue du fournisseur : {str(data)[:300]}") from exc
+            raise ProviderError(tr("Réponse inattendue du fournisseur : {data}").format(data=str(data)[:300])) from exc
 
     def _post(self, url, headers, body):
         cfg = self.config
@@ -303,11 +308,11 @@ class VisionLanguageDetector:
                 status, payload = urllib_post(url, headers, body, cfg.timeout, cfg.proxy_url)
             if status == 200:
                 if len(payload) > MAX_RESPONSE_BYTES:
-                    raise ProviderError("Réponse trop volumineuse.")
+                    raise ProviderError(tr("Réponse trop volumineuse."))
                 try:
                     return json.loads(payload.decode("utf-8"))
                 except ValueError as exc:
-                    raise ProviderError("Réponse illisible (JSON invalide).") from exc
+                    raise ProviderError(tr("Réponse illisible (JSON invalide).")) from exc
             if status in RETRYABLE_STATUS and attempt < cfg.max_retries:
                 attempt += 1
                 self._sleep(min(30, 2 ** attempt * 2))
@@ -320,7 +325,7 @@ class VisionLanguageDetector:
         """Détecter les objets d'une tuile. Renvoie des ``Detection`` en pixels de la tuile."""
         cfg = self.config
         if PROVIDERS.get(cfg.provider, {}).get("needs_key") and not cfg.api_key:
-            raise ProviderError("Clé API manquante.", fatal=True)
+            raise ProviderError(tr("Clé API manquante."), fatal=True)
         box_key = "box_2d" if cfg.api == "google" else "bbox_2d"
         prompt = build_prompt(classes, width, height, cfg, box_key=box_key)
         url, headers, body = self.build_request(image_bytes, mime, prompt)
@@ -336,7 +341,7 @@ def create_detector(config, http_post=None):
         from .local_model import LocalOwlDetector
         return LocalOwlDetector(config)
     if not config.base_url:
-        raise ProviderError("Adresse de l'API manquante.", fatal=True)
+        raise ProviderError(tr("Adresse de l'API manquante."), fatal=True)
     if not is_http_url(config.base_url):
-        raise ProviderError("L'adresse de l'API doit commencer par http:// ou https://.", fatal=True)
+        raise ProviderError(tr("L'adresse de l'API doit commencer par http:// ou https://."), fatal=True)
     return VisionLanguageDetector(config, http_post=http_post)

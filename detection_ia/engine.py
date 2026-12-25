@@ -24,9 +24,10 @@ from qgis.PyQt.QtGui import QColor
 
 from .compat import first_attr
 from .core import detections_to_map, merge_detections
+from .i18n import N_, tr
 from .providers import ProviderError
 
-LOG_TAG = "Détection IA"
+LOG_TAG = N_("Détection IA")
 
 #: Couleurs des classes (contour), dans l'ordre des classes demandées
 PALETTE = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4",
@@ -38,7 +39,7 @@ def log(message, level="Info"):
               "Critical": ("MessageLevel.Critical", "Critical")}
     from qgis.core import Qgis
     value = first_attr(*[(Qgis, name) for name in levels.get(level, levels["Info"])])
-    QgsMessageLog.logMessage(str(message), LOG_TAG, value)
+    QgsMessageLog.logMessage(str(message), tr(LOG_TAG), value)
 
 
 # ---------------------------------------------------------------------- résolution
@@ -120,8 +121,8 @@ class DetectionTask(QgsTask):
     doublons fusionnés), ``errors`` et ``canceled``.
     """
 
-    def __init__(self, detector, tiles, classes, on_done=None, description="Détection d'objets par IA"):
-        super().__init__(description, first_attr((QgsTask, "Flag.CanCancel"), (QgsTask, "CanCancel")))
+    def __init__(self, detector, tiles, classes, on_done=None, description=""):
+        super().__init__(description or tr("Détection d'objets par IA"), first_attr((QgsTask, "Flag.CanCancel"), (QgsTask, "CanCancel")))
         self.detector = detector
         self.tiles = tiles
         self.classes = classes
@@ -141,12 +142,12 @@ class DetectionTask(QgsTask):
                 found = self.detector.detect(image_bytes, tile.width, tile.height, self.classes)
                 self.raw_detections.extend(detections_to_map(tile, found))
             except ProviderError as exc:
-                self.errors.append(f"Tuile {tile.index + 1} : {exc}")
+                self.errors.append(tr("Tuile {n} : {exc}").format(n=tile.index + 1, exc=exc))
                 if exc.fatal:
                     self.fatal_error = str(exc)
                     return False
             except Exception as exc:  # noqa: BLE001 - réponse imprévue : on continue
-                self.errors.append(f"Tuile {tile.index + 1} : {exc}")
+                self.errors.append(tr("Tuile {n} : {exc}").format(n=tile.index + 1, exc=exc))
             self.processed = i + 1
             self.setProgress(100.0 * (i + 1) / total)
         self.detections = merge_detections(self.raw_detections)
@@ -164,6 +165,14 @@ FIELDS = [
     ("longueur", "double"), ("largeur", "double"), ("fournisseur", "string"),
     ("modele", "string"), ("image", "string"), ("date", "string"),
 ]
+
+
+#: Noms affichés dans la table attributaire (les noms des champs ne changent pas avec la langue)
+FIELD_ALIASES = {
+    "classe": N_("Classe"), "score": N_("Confiance"), "etiquette_ia": N_("Étiquette de l'IA"),
+    "longueur": N_("Longueur"), "largeur": N_("Largeur"), "fournisseur": N_("Fournisseur"),
+    "modele": N_("Modèle"), "image": N_("Image"), "date": N_("Date"),
+}
 
 
 def _qfield(name, kind):
@@ -204,6 +213,8 @@ def create_result_layer(detections, crs, name, classes, provider="", model="", i
         f.setAttributes([d.label, None if d.score is None else round(d.score, 3), d.raw_label,
                          round(max(w, h), 3), round(min(w, h), 3), provider, model, image_name, now])
         features.append(f)
+    for index, (name_, _kind) in enumerate(FIELDS):
+        layer.setFieldAlias(index, tr(FIELD_ALIASES[name_]))
     layer.dataProvider().addFeatures(features)
     layer.updateExtents()
     apply_style(layer, classes + sorted({d.label for d in detections} - set(classes)))

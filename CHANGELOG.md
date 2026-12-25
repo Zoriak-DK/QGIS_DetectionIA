@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 1.1.0
+
+- Interface en anglais quand QGIS n'est pas en français (*English interface when QGIS is not in French*). Les noms des champs de la couche de résultat ne changent pas ; leurs alias suivent la langue.
+
 ## 1.0.3
 
 - Sécurité : les redirections HTTP de l'API ne sont plus suivies, car la clé API aurait été transmise au nouvel hôte.

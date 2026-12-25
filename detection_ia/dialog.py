@@ -45,10 +45,11 @@ from .engine import (
     native_pixel_size,
     render_tile,
 )
+from .i18n import N_, tr
 from .map_tools import PolygonTool, RectangleTool
 from .providers import PROVIDERS, DetectorConfig, ProviderError, create_detector
 
-PRESETS = ["avions", "bateaux", "véhicules", "hélicoptères", "camions", "réservoirs", "piscines"]
+PRESETS = [N_("avions"), N_("bateaux"), N_("véhicules"), N_("hélicoptères"), N_("camions"), N_("réservoirs"), N_("piscines")]
 MAX_TILES = 400
 PASSWORD = first_attr((QLineEdit, "EchoMode.Password"), (QLineEdit, "Password"))
 WINDOW_MODAL = first_attr((Qt, "WindowModality.WindowModal"), (Qt, "WindowModal"))
@@ -64,7 +65,7 @@ class DetectionDialog(QDialog):
         self.task = None
         self._tool = None
         self._previous_tool = None
-        self.setWindowTitle("Détection d'objets par IA")
+        self.setWindowTitle(tr("Détection d'objets par IA"))
         self.setMinimumWidth(520)
         self._build()
         self._load_settings()
@@ -76,41 +77,41 @@ class DetectionDialog(QDialog):
         layout = QVBoxLayout(self)
 
         # Image
-        box = QGroupBox("Image satellite ou aérienne")
+        box = QGroupBox(tr("Image satellite ou aérienne"))
         form = QFormLayout(box)
         self.cmb_layer = QgsMapLayerComboBox()
         self.cmb_layer.setFilters(raster_layer_filter())
         self.cmb_layer.layerChanged.connect(self._layer_changed)
-        form.addRow("Couche raster", self.cmb_layer)
+        form.addRow(tr("Couche raster"), self.cmb_layer)
         layout.addWidget(box)
 
         # Zone
-        box = QGroupBox("Zone à analyser")
+        box = QGroupBox(tr("Zone à analyser"))
         v = QVBoxLayout(box)
         row = QHBoxLayout()
-        for text, slot in (("Rectangle", lambda: self._start_capture(RectangleTool)),
-                           ("Polygone", lambda: self._start_capture(PolygonTool)),
-                           ("Vue courante", self._use_view),
-                           ("Toute l'image", self._use_layer_extent)):
+        for text, slot in ((tr("Rectangle"), lambda: self._start_capture(RectangleTool)),
+                           (tr("Polygone"), lambda: self._start_capture(PolygonTool)),
+                           (tr("Vue courante"), self._use_view),
+                           (tr("Toute l'image"), self._use_layer_extent)):
             b = QPushButton(text)
             b.clicked.connect(slot)
             row.addWidget(b)
         v.addLayout(row)
-        self.lbl_zone = QLabel("Aucune zone : dessinez un rectangle ou un polygone sur l'image.")
+        self.lbl_zone = QLabel(tr("Aucune zone : dessinez un rectangle ou un polygone sur l'image."))
         self.lbl_zone.setWordWrap(True)
         v.addWidget(self.lbl_zone)
         layout.addWidget(box)
 
         # Objets
-        box = QGroupBox("Objets à détecter")
+        box = QGroupBox(tr("Objets à détecter"))
         v = QVBoxLayout(box)
         self.txt_classes = QLineEdit()
-        self.txt_classes.setPlaceholderText("Ex. : avions, bateaux, véhicules, éoliennes…")
-        self.txt_classes.setToolTip("Décrivez librement les objets, séparés par des virgules.")
+        self.txt_classes.setPlaceholderText(tr("Ex. : avions, bateaux, véhicules, éoliennes…"))
+        self.txt_classes.setToolTip(tr("Décrivez librement les objets, séparés par des virgules."))
         self.txt_classes.textChanged.connect(self._update_info)
         v.addWidget(self.txt_classes)
         row = QHBoxLayout()
-        for preset in PRESETS:
+        for preset in map(tr, PRESETS):
             b = QToolButton()
             b.setText("+ " + preset)
             b.clicked.connect(lambda _=False, p=preset: self._add_class(p))
@@ -119,71 +120,71 @@ class DetectionDialog(QDialog):
         v.addLayout(row)
         self.txt_instructions = QPlainTextEdit()
         self.txt_instructions.setPlaceholderText(
-            "Précisions facultatives pour l'IA, ex. : « uniquement les avions de ligne », "
-            "« compter aussi les bateaux à quai »…")
+            tr("Précisions facultatives pour l'IA, ex. : « uniquement les avions de ligne », "
+               "« compter aussi les bateaux à quai »…"))
         self.txt_instructions.setMaximumHeight(54)
         v.addWidget(self.txt_instructions)
         layout.addWidget(box)
 
         # Modèle
-        box = QGroupBox("Modèle d'IA")
+        box = QGroupBox(tr("Modèle d'IA"))
         form = QFormLayout(box)
         self.cmb_provider = QComboBox()
         for key, p in PROVIDERS.items():
-            self.cmb_provider.addItem(p["label"], key)
+            self.cmb_provider.addItem(tr(p["label"]), key)
         self.cmb_provider.currentIndexChanged.connect(self._provider_changed)
-        form.addRow("Fournisseur", self.cmb_provider)
+        form.addRow(tr("Fournisseur"), self.cmb_provider)
         self.cmb_model = QComboBox()
         self.cmb_model.setEditable(True)
-        form.addRow("Modèle", self.cmb_model)
+        form.addRow(tr("Modèle"), self.cmb_model)
         key_row = QHBoxLayout()
         self.txt_key = QLineEdit()
         self.txt_key.setEchoMode(PASSWORD)
         key_row.addWidget(self.txt_key)
-        self.btn_key_link = QPushButton("Obtenir…")
+        self.btn_key_link = QPushButton(tr("Obtenir…"))
         self.btn_key_link.clicked.connect(self._open_key_url)
         key_row.addWidget(self.btn_key_link)
-        self.lbl_key = QLabel("Clé API")
+        self.lbl_key = QLabel(tr("Clé API"))
         form.addRow(self.lbl_key, key_row)
         self.txt_url = QLineEdit()
-        form.addRow("Adresse de l'API", self.txt_url)
+        form.addRow(tr("Adresse de l'API"), self.txt_url)
         layout.addWidget(box)
 
         # Réglages
-        box = QGroupBox("Réglages")
+        box = QGroupBox(tr("Réglages"))
         form = QFormLayout(box)
         res_row = QHBoxLayout()
         self.spn_pixel = QDoubleSpinBox()
         self.spn_pixel.setDecimals(6)
         self.spn_pixel.setRange(0.000001, 100000)
         self.spn_pixel.setValue(0.5)
-        self.spn_pixel.setToolTip("Taille d'un pixel de l'image envoyée à l'IA. Plus elle est petite, "
-                                  "plus les petits objets sont visibles, mais plus il y a de tuiles.")
+        self.spn_pixel.setToolTip(tr("Taille d'un pixel de l'image envoyée à l'IA. Plus elle est petite, "
+                                     "plus les petits objets sont visibles, mais plus il y a de tuiles."))
         self.spn_pixel.valueChanged.connect(self._update_info)
         res_row.addWidget(self.spn_pixel)
-        b = QPushButton("Native")
-        b.setToolTip("Résolution de la couche raster (ou de la vue pour un fond XYZ/WMS)")
+        b = QPushButton(tr("Native"))
+        b.setToolTip(tr("Résolution de la couche raster (ou de la vue pour un fond XYZ/WMS)"))
         b.clicked.connect(self._native_resolution)
         res_row.addWidget(b)
-        form.addRow("Taille du pixel", res_row)
+        form.addRow(tr("Taille du pixel"), res_row)
         self.spn_tile = QSpinBox()
         self.spn_tile.setRange(256, 4096)
         self.spn_tile.setSingleStep(128)
         self.spn_tile.setValue(1024)
         self.spn_tile.setSuffix(" px")
         self.spn_tile.valueChanged.connect(self._update_info)
-        form.addRow("Taille des tuiles", self.spn_tile)
+        form.addRow(tr("Taille des tuiles"), self.spn_tile)
         self.spn_overlap = QSpinBox()
         self.spn_overlap.setRange(0, 50)
         self.spn_overlap.setValue(15)
         self.spn_overlap.setSuffix(" %")
         self.spn_overlap.valueChanged.connect(self._update_info)
-        form.addRow("Recouvrement", self.spn_overlap)
+        form.addRow(tr("Recouvrement"), self.spn_overlap)
         self.spn_score = QDoubleSpinBox()
         self.spn_score.setRange(0.0, 1.0)
         self.spn_score.setSingleStep(0.05)
         self.spn_score.setValue(0.3)
-        form.addRow("Confiance minimale", self.spn_score)
+        form.addRow(tr("Confiance minimale"), self.spn_score)
         self.lbl_info = QLabel()
         self.lbl_info.setWordWrap(True)
         form.addRow(self.lbl_info)
@@ -194,9 +195,9 @@ class DetectionDialog(QDialog):
         layout.addWidget(self.progress)
 
         buttons = QDialogButtonBox()
-        self.btn_run = buttons.addButton("Détecter", first_attr(
+        self.btn_run = buttons.addButton(tr("Détecter"), first_attr(
             (QDialogButtonBox, "ButtonRole.AcceptRole"), (QDialogButtonBox, "AcceptRole")))
-        self.btn_cancel = buttons.addButton("Arrêter", first_attr(
+        self.btn_cancel = buttons.addButton(tr("Arrêter"), first_attr(
             (QDialogButtonBox, "ButtonRole.ActionRole"), (QDialogButtonBox, "ActionRole")))
         self.btn_cancel.setEnabled(False)
         close = buttons.addButton(first_attr((QDialogButtonBox, "StandardButton.Close"), (QDialogButtonBox, "Close")))
@@ -212,7 +213,7 @@ class DetectionDialog(QDialog):
         index = self.cmb_provider.findData(provider)
         self.cmb_provider.setCurrentIndex(max(0, index))
         self._provider_changed()
-        self.txt_classes.setText(settings.get("classes", "avions, bateaux"))
+        self.txt_classes.setText(settings.get("classes", tr("avions, bateaux")))
         self.spn_tile.setValue(settings.get("tile_size", 1024, int))
         self.spn_overlap.setValue(settings.get("overlap", 15, int))
         self.spn_score.setValue(settings.get("score", 0.3, float))
@@ -238,11 +239,11 @@ class DetectionDialog(QDialog):
         self.txt_url.setEnabled(p["api"] != "local")
         self.txt_key.clear()
         has_key = settings.has_api_key(key)
-        self.txt_key.setPlaceholderText("Clé enregistrée (chiffrée)" if has_key else
-                                        ("Obligatoire" if p["needs_key"] else "Facultative"))
+        self.txt_key.setPlaceholderText(tr("Clé enregistrée (chiffrée)") if has_key else
+                                        (tr("Obligatoire") if p["needs_key"] else tr("Facultative")))
         self.txt_key.setEnabled(p["api"] != "local")
         self.btn_key_link.setEnabled(bool(p["key_url"]))
-        self.btn_key_link.setText("Installer…" if p["api"] == "local" else "Obtenir…")
+        self.btn_key_link.setText(tr("Installer…") if p["api"] == "local" else tr("Obtenir…"))
 
     def _open_key_url(self):
         url = PROVIDERS[self.cmb_provider.currentData()]["key_url"]
@@ -285,11 +286,11 @@ class DetectionDialog(QDialog):
         self._tool.deactivated.connect(self._tool_deactivated)
         self.canvas.setMapTool(self._tool)
         if tool_class is RectangleTool:
-            msg = "Cliquez-glissez sur l'image pour dessiner la zone (Échap pour annuler)."
+            msg = tr("Cliquez-glissez sur l'image pour dessiner la zone (Échap pour annuler).")
         else:
-            msg = ("Cliquez les sommets de la zone ; clic droit ou Entrée pour terminer, "
-                   "Retour arrière pour supprimer le dernier sommet, Échap pour annuler.")
-        self.iface.messageBar().pushInfo("Détection IA", msg)
+            msg = (tr("Cliquez les sommets de la zone ; clic droit ou Entrée pour terminer, "
+                      "Retour arrière pour supprimer le dernier sommet, Échap pour annuler."))
+        self.iface.messageBar().pushInfo(tr("Détection IA"), msg)
         self.hide()
 
     def _to_project(self, geometry, crs):
@@ -344,12 +345,14 @@ class DetectionDialog(QDialog):
                                self.spn_overlap.value() / 100.0)
         except ValueError:
             return
-        self.lbl_zone.setText(f"Zone : {bbox.width():.6g} × {bbox.height():.6g} {unit}"
-                              + (" (polygone)" if not self._is_rectangle() else ""))
-        warn = f" – trop de tuiles (maximum {MAX_TILES}) : augmentez la taille du pixel." \
+        self.lbl_zone.setText(tr("Zone : {width:.6g} × {height:.6g} {unit}").format(
+            width=bbox.width(), height=bbox.height(), unit=unit)
+                              + (tr(" (polygone)") if not self._is_rectangle() else ""))
+        warn = tr(" – trop de tuiles (maximum {max_tiles}) : augmentez la taille du pixel.").format(
+            max_tiles=MAX_TILES) \
             if len(tiles) > MAX_TILES else ""
-        self.lbl_info.setText(f"Image de {w} × {h} px, {len(tiles)} tuile(s), soit {len(tiles)} "
-                              f"requête(s) au plus.{warn}")
+        self.lbl_info.setText(tr("Image de {w} × {h} px, {n} tuile(s), soit {n} requête(s) au plus.{warn}").format(
+            w=w, h=h, n=len(tiles), warn=warn))
 
     def _extent(self):
         b = self.zone.boundingBox()
@@ -365,14 +368,14 @@ class DetectionDialog(QDialog):
         p = PROVIDERS[key]
         typed = self.txt_key.text().strip()
         if typed:
-            encrypted = settings.save_api_key(key, p["label"], typed)
+            encrypted = settings.save_api_key(key, tr(p["label"]), typed)
             if not encrypted:
                 self.iface.messageBar().pushWarning(
-                    "Détection IA", "Clé conservée pour cette session seulement (base d'authentification "
-                    "QGIS indisponible ou mot de passe principal non saisi).")
+                    tr("Détection IA"), tr("Clé conservée pour cette session seulement (base d'authentification "
+                       "QGIS indisponible ou mot de passe principal non saisi)."))
             self.txt_key.clear()
-            self.txt_key.setPlaceholderText("Clé enregistrée (chiffrée)" if encrypted else
-                                            "Clé conservée pour cette session")
+            self.txt_key.setPlaceholderText(tr("Clé enregistrée (chiffrée)") if encrypted else
+                                            tr("Clé conservée pour cette session"))
         api_key = typed or (settings.load_api_key(key) if p["api"] != "local" else "")
         unit = QgsUnitTypes.toAbbreviatedString(self._crs().mapUnits())
         pixel_text = f"{self.spn_pixel.value():.3g} m" if unit == "m" else ""
@@ -388,33 +391,34 @@ class DetectionDialog(QDialog):
         layer = self.cmb_layer.currentLayer()
         classes = parse_classes(self.txt_classes.text())
         if layer is None:
-            QMessageBox.warning(self, "Détection IA", "Choisissez une couche raster.")
+            QMessageBox.warning(self, tr("Détection IA"), tr("Choisissez une couche raster."))
             return
         if self.zone is None or self.zone.isEmpty():
-            QMessageBox.warning(self, "Détection IA", "Dessinez d'abord la zone à analyser.")
+            QMessageBox.warning(self, tr("Détection IA"), tr("Dessinez d'abord la zone à analyser."))
             return
         if not classes:
-            QMessageBox.warning(self, "Détection IA", "Indiquez les objets à détecter.")
+            QMessageBox.warning(self, tr("Détection IA"), tr("Indiquez les objets à détecter."))
             return
         tiles = plan_tiles(self._extent(), self.spn_pixel.value(), self.spn_tile.value(),
                            self.spn_overlap.value() / 100.0)
         if len(tiles) > MAX_TILES:
-            QMessageBox.warning(self, "Détection IA", f"La zone demande {len(tiles)} tuiles (maximum "
-                                f"{MAX_TILES}). Réduisez la zone ou augmentez la taille du pixel.")
+            QMessageBox.warning(self, tr("Détection IA"), tr("La zone demande {n} tuiles (maximum {max_tiles}). "
+                                                         "Réduisez la zone ou augmentez la taille du pixel.").format(
+                n=len(tiles), max_tiles=MAX_TILES))
             return
         self._save_settings()
         config = self._config()
         if PROVIDERS[config.provider]["needs_key"] and not config.api_key:
-            QMessageBox.warning(self, "Détection IA", "Saisissez la clé API du fournisseur.")
+            QMessageBox.warning(self, tr("Détection IA"), tr("Saisissez la clé API du fournisseur."))
             return
         try:
             detector = create_detector(config)
         except ProviderError as exc:
-            QMessageBox.warning(self, "Détection IA", str(exc))
+            QMessageBox.warning(self, tr("Détection IA"), str(exc))
             return
 
         # Rendu des tuiles (fil principal, la fenêtre reste réactive)
-        dlg = QProgressDialog("Préparation des images…", "Annuler", 0, len(tiles), self)
+        dlg = QProgressDialog(tr("Préparation des images…"), tr("Annuler"), 0, len(tiles), self)
         dlg.setWindowModality(WINDOW_MODAL)
         dlg.setMinimumDuration(300)
         zone_tiles = []
@@ -433,19 +437,20 @@ class DetectionDialog(QDialog):
             QApplication.processEvents()
         dlg.close()
         if not zone_tiles:
-            QMessageBox.information(self, "Détection IA", "La zone est vide (aucune image à analyser).")
+            QMessageBox.information(self, tr("Détection IA"), tr("La zone est vide (aucune image à analyser)."))
             return
 
         self._context = {"crs": crs, "classes": classes, "config": config, "layer_name": layer.name(),
                          "zone": rect_zone, "tiles": len(zone_tiles)}
         self.task = DetectionTask(detector, zone_tiles, classes, on_done=self._done,
-                                  description=f"Détection IA : {', '.join(classes)}")
+                                  description=tr("Détection IA : {liste}").format(liste=', '.join(classes)))
         self.task.progressChanged.connect(lambda v: self.progress.setValue(int(v)))
         self.progress.setValue(0)
         self.progress.setVisible(True)
         self.btn_run.setEnabled(False)
         self.btn_cancel.setEnabled(True)
-        log(f"{len(zone_tiles)} tuile(s) envoyée(s) à {PROVIDERS[config.provider]['label']} ({config.model}).")
+        log(tr("{n} tuile(s) envoyée(s) à {label} ({model}).").format(
+            n=len(zone_tiles), label=tr(PROVIDERS[config.provider]['label']), model=config.model))
         QgsApplication.taskManager().addTask(self.task)
 
     def _cancel(self):
@@ -461,29 +466,30 @@ class DetectionDialog(QDialog):
         for err in task.errors:
             log(err, "Warning")
         if task.fatal_error:
-            QMessageBox.critical(self, "Détection IA", task.fatal_error)
+            QMessageBox.critical(self, tr("Détection IA"), task.fatal_error)
             return
         # Après un arrêt, on garde ce qui a déjà été détecté.
         detections = task.detections or merge_detections(task.raw_detections)
         detections = filter_in_zone(detections, ctx["zone"])
         config = ctx["config"]
-        name = f"Détections IA – {', '.join(ctx['classes'])}"
+        name = tr("Détections IA – {liste}").format(liste=', '.join(ctx['classes']))
         layer = create_result_layer(detections, ctx["crs"], name, ctx["classes"],
-                                    provider=PROVIDERS[config.provider]["label"], model=config.model,
+                                    provider=tr(PROVIDERS[config.provider]["label"]), model=config.model,
                                     image_name=ctx["layer_name"])
         self.project.addMapLayer(layer)
         counts = {}
         for d in detections:
             counts[d.label] = counts.get(d.label, 0) + 1
-        summary = ", ".join(f"{n} {label}" for label, n in counts.items()) or "aucun objet"
+        summary = ", ".join(f"{n} {label}" for label, n in counts.items()) or tr("aucun objet")
         status = "" if task.processed == len(task.tiles) else \
-            f" (arrêt après {task.processed}/{len(task.tiles)} tuiles)"
+            tr(" (arrêt après {processed}/{n} tuiles)").format(processed=task.processed, n=len(task.tiles))
         bar = self.iface.messageBar()
         if task.errors:
-            bar.pushWarning("Détection IA", f"{summary}{status}. {len(task.errors)} tuile(s) en erreur : "
-                            "voir le journal des messages (onglet « Détection IA »).")
+            bar.pushWarning(tr("Détection IA"), tr("{summary}{status}. {n} tuile(s) en erreur : voir le journal "
+                                               "des messages (onglet « Détection IA »).").format(
+                summary=summary, status=status, n=len(task.errors)))
         else:
-            bar.pushSuccess("Détection IA", f"{summary}{status}.")
+            bar.pushSuccess(tr("Détection IA"), f"{summary}{status}.")
 
     def closeEvent(self, event):  # noqa: N802
         if self._tool is not None:
